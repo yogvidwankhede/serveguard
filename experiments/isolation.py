@@ -4,12 +4,10 @@ The victim sends a secret prompt. The attacker, with its own key, sends the same
 guess) or an equally long one nobody sent (miss), and times the first token. AUC 0.5 means
 the two cannot be told apart; 1.0 means perfectly. Needs vLLM with prefix caching (--url).
 """
-import argparse
 import asyncio
 import json
 import random
 import statistics
-import uuid
 
 import aiohttp
 import common
@@ -24,9 +22,9 @@ def auc(hits, misses):
     return wins / (len(hits) * len(misses))
 
 
-async def trial(url, trials):
+async def trial(url, trials, seed, label):
     hits, misses = [], []
-    order = random.Random(3)
+    order = random.Random(seed)
     async with aiohttp.ClientSession() as session:
         async def ttft(who, text):
             body = {"model": "qwen", "prompt": text, "max_tokens": 2, "temperature": 0, "stream": True,
@@ -38,11 +36,11 @@ async def trial(url, trials):
             return row["ttft"] * 1000
 
         for i in range(10):
-            await ttft("attacker", loadgen.prompt(f"warm-{uuid.uuid4()}-{i}"))
-        for _ in range(trials):
-            secret = loadgen.prompt(uuid.uuid4().hex)
+            await ttft("attacker", loadgen.prompt(f"{label}-{seed}-warm-{i}"))
+        for i in range(trials):
+            secret = loadgen.prompt(f"{label}-{seed}-secret-{i}")
             await ttft("victim", secret)
-            guesses = [(hits, secret), (misses, loadgen.prompt(uuid.uuid4().hex))]
+            guesses = [(hits, secret), (misses, loadgen.prompt(f"{label}-{seed}-never-sent-{i}"))]
             order.shuffle(guesses)
             for bucket, text in guesses:
                 bucket.append(await ttft("attacker", text))
@@ -50,21 +48,20 @@ async def trial(url, trials):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--url", default="http://127.0.0.1:8000")
-    p.add_argument("--trials", type=int, default=100)
-    a = p.parse_args()
-    results = []
+    args = common.arguments("isolation", __doc__)
+    results, raw = [], []
     for name, flags in (("shared cache", ("--share-prefix-cache",)), ("salted per client", ())):
         # Victim and attacker take the identical path apart from the salt.
-        with common.gateway(a.url, *flags, env=KEYS) as url:
-            hits, misses = asyncio.run(trial(url, a.trials))
-        row = {"setup": name, "trials": a.trials, "auc": auc(hits, misses),
-               "hit_ttft_ms_p50": statistics.median(hits), "miss_ttft_ms_p50": statistics.median(misses),
-               "hit_ttft_ms": hits, "miss_ttft_ms": misses}
+        with common.gateway(args.url, *flags, env=KEYS) as url:
+            hits, misses = asyncio.run(trial(url, args.cfg["trials"], args.cfg["seed"], name))
+        row = {"setup": name, "trials": args.cfg["trials"], "auc": auc(hits, misses),
+               "hit_ttft_ms_p50": statistics.median(hits), "miss_ttft_ms_p50": statistics.median(misses)}
         results.append(row)
-        print(json.dumps({k: v for k, v in row.items() if not isinstance(v, list)}), flush=True)
-    common.save("results/isolation.json", {"runs": results})
+        raw += [{"setup": name, "trial": i, "hit_ttft_ms": h, "miss_ttft_ms": m}
+                for i, (h, m) in enumerate(zip(hits, misses, strict=True))]
+        print(json.dumps(row), flush=True)
+    common.save_raw(args, "isolation", raw)
+    common.save(args, "isolation", {"runs": results})
 
 
 if __name__ == "__main__":

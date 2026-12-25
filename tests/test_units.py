@@ -6,6 +6,8 @@ import unittest
 
 from serveguard import auth
 from serveguard.__main__ import parse
+from serveguard.admission import Admission, Overloaded
+from serveguard.gateway import Gateway
 from serveguard.ratelimit import TokenBucket
 from serveguard.resilience import CircuitBreaker, RetryBudget, backoff
 
@@ -74,3 +76,20 @@ class Units(unittest.TestCase):
             parse(["--host", "0.0.0.0"], {})
         parse(["--host", "0.0.0.0"], {"SERVEGUARD_API_KEYS": "a:b"})
         parse(["--host", "0.0.0.0", "--allow-unauthenticated"], {})
+
+
+class Extension(unittest.IsolatedAsyncioTestCase):
+    async def test_admission_policy_is_pluggable(self):
+        config, _, _ = parse(["--admission", "tests.test_units:RefuseLarge"], {})
+        gateway = Gateway(config)
+        async with gateway.admission.slot("a", 10):
+            pass
+        with self.assertRaises(Overloaded):
+            gateway.admission.slot("a", 10_000)
+
+
+class RefuseLarge(Admission):
+    def slot(self, client="anonymous", tokens=0):
+        if tokens > 100:
+            raise Overloaded("too large")
+        return super().slot(client, tokens)

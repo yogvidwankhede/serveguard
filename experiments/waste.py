@@ -3,10 +3,11 @@
 1. A client asks for a long reply without streaming, then gives up after 1 s.
 2. A client asks for more than the cap allows through `max_completion_tokens` and `n`.
 Token counts come from vLLM's own vllm:generation_tokens_total. Needs vLLM (--url) and the
-first version checked out somewhere (--baseline DIR, `git worktree add DIR 7e448d6`).
+first version from git history (extracted into a temporary directory).
 """
-import argparse
 import json
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -40,29 +41,30 @@ def generated(vllm, action):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--url", default="http://127.0.0.1:8000")
-    p.add_argument("--baseline", required=True)
-    a = p.parse_args()
+    args = common.arguments("waste", __doc__)
     long_reply = {"model": "qwen", "prompt": "Count:", "max_tokens": 1000, "ignore_eos": True,
                   "temperature": 0}
     greedy = {"model": "qwen", "messages": [{"role": "user", "content": "Count."}], "temperature": 0,
               "max_completion_tokens": 3000, "n": 4, "ignore_eos": True}
     runs = []
-    for name, kwargs in (("first version", {"cwd": a.baseline, "module": "serveguard.gateway"}),
-                         ("this version", {})):
-        with common.gateway(a.url, **kwargs) as url:
-            _, tokens, seconds = generated(
-                a.url, lambda url=url: call(url, "/v1/completions", long_reply, 1.0))
-            runs.append({"gateway": name, "case": "client gives up after 1 s of a 1000-token reply",
-                         "tokens_generated": tokens, "busy_s": seconds})
-            (status, _), tokens, seconds = generated(
-                a.url, lambda url=url: call(url, "/v1/chat/completions", greedy, 600))
-            runs.append({"gateway": name, "case": "asks for n=4 x 3000 tokens, cap is 1024",
-                         "status": status, "tokens_generated": tokens, "busy_s": seconds})
-        for row in runs[-2:]:
-            print(json.dumps(row), flush=True)
-    common.save("results/waste.json", {"runs": runs})
+    with tempfile.TemporaryDirectory() as baseline:
+        archive = subprocess.check_output(["git", "archive", args.cfg["baseline_commit"], "serveguard"],
+                                          cwd=common.ROOT)
+        subprocess.run(["tar", "-x", "-C", baseline], input=archive, check=True)
+        for name, kwargs in (("first version", {"cwd": baseline, "module": "serveguard.gateway"}),
+                             ("this version", {})):
+            with common.gateway(args.url, **kwargs) as url:
+                _, tokens, seconds = generated(args.url, lambda url=url: call(
+                    url, "/v1/completions", long_reply, args.cfg["give_up_after_s"]))
+                runs.append({"gateway": name, "case": "client gives up after 1 s of a 1000-token reply",
+                             "tokens_generated": tokens, "busy_s": seconds})
+                (status, _), tokens, seconds = generated(
+                    args.url, lambda url=url: call(url, "/v1/chat/completions", greedy, 600))
+                runs.append({"gateway": name, "case": "asks for n=4 x 3000 tokens, cap is 1024",
+                             "status": status, "tokens_generated": tokens, "busy_s": seconds})
+            for row in runs[-2:]:
+                print(json.dumps(row), flush=True)
+    common.save(args, "waste", {"runs": runs})
 
 
 if __name__ == "__main__":

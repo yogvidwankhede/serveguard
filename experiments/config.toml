@@ -1,0 +1,72 @@
+# Every number in results/ comes from these settings. Copy this file, change it, and pass
+# `--config mine.toml` to experiments/run.py to run your own variant.
+
+[server]
+model = "Qwen/Qwen3-0.6B"
+quantized_model = "mlx-community/Qwen3-0.6B-4bit"
+
+[overhead]
+pairs = 600
+warmup = 50
+throughput_concurrency = 64
+throughput_seconds = 10
+throughput_repeats = 3
+
+[chaos]
+rate = 40
+seed = 1
+
+[curves]
+rates = [2, 4, 6, 8, 10, 12, 16, 24]
+duration = 20
+repeats = 3
+seed = 100
+# A setup without `flags` calls the model server directly. Add your own here.
+[[curves.setups]]
+name = "direct"
+[[curves.setups]]
+name = "gateway 16+32"
+flags = ["--max-in-flight", "16", "--max-queued", "32"]
+[[curves.setups]]
+name = "gateway 8+4"
+flags = ["--max-in-flight", "8", "--max-queued", "4", "--queue-timeout", "1"]
+
+[isolation]
+trials = 100
+seed = 3
+
+[fairness]
+duration = 30
+repeats = 3
+seed = 500
+greedy_rate = 30
+polite_rate = 2
+gateway_flags = ["--max-in-flight", "8", "--max-queued", "8"]
+[[fairness.setups]]
+name = "no per-client limit"
+flags = []
+[[fairness.setups]]
+name = "max 6 per client"
+flags = ["--max-per-client", "6"]
+[[fairness.setups]]
+name = "6 req/s per client"
+flags = ["--requests-per-s", "6"]
+
+[waste]
+baseline_commit = "7e448d6"
+give_up_after_s = 1.0
+
+[restart]
+rate = 4
+duration = 90
+kill_at_s = 15
+seed = 7
+
+[overload]
+burst = 64
+gateway_flags = ["--max-in-flight", "8", "--max-queued", "8"]
+
+[prefix]
+requests = 32
+repeats = 3
+max_tokens = 32

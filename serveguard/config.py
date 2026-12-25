@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 class Config:
     upstream: str = "http://127.0.0.1:8000"
     # admission
+    admission: str = "serveguard.admission:Admission"  # module:Class, see docs/research.md
     max_in_flight: int = 16
     max_queued: int = 32
     queue_timeout: float = 10.0

@@ -1,5 +1,4 @@
 """A greedy client floods the gateway while a polite one sends 2 requests/s. Needs vLLM (--url)."""
-import argparse
 import asyncio
 import json
 
@@ -7,37 +6,37 @@ import common
 import loadgen
 
 KEYS = {"SERVEGUARD_API_KEYS": "greedy:greedy-key,polite:polite-key"}
-SETUPS = {"no per-client limit": (), "max 6 per client": ("--max-per-client", "6"),
-          "6 req/s per client": ("--requests-per-s", "6")}
 
 
-async def both(url, duration, seed, label):
+async def both(url, cfg, seed, label):
     def who(name, rate):
-        return loadgen.run(url, "qwen", rate, duration, seed, headers={"Authorization": f"Bearer {name}-key"},
+        return loadgen.run(url, "qwen", rate, cfg["duration"], seed,
+                           headers={"Authorization": f"Bearer {name}-key"},
                            make_body=lambda i: {"prompt": loadgen.prompt(f"{label}-{name}-{seed}-{i}")})
 
-    greedy, polite = await asyncio.gather(who("greedy", 30), who("polite", 2))
-    return {"greedy": loadgen.summarize(greedy, duration), "polite": loadgen.summarize(polite, duration)}
+    return await asyncio.gather(who("greedy", cfg["greedy_rate"]), who("polite", cfg["polite_rate"]))
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--url", default="http://127.0.0.1:8000")
-    p.add_argument("--duration", type=float, default=30)
-    p.add_argument("--repeats", type=int, default=3)
-    a = p.parse_args()
-    runs = []
-    for repeat in range(a.repeats):
-        for name, flags in SETUPS.items():
-            with common.gateway(a.url, "--max-in-flight", "8", "--max-queued", "8", *flags, env=KEYS) as url:
+    args = common.arguments("fairness", __doc__)
+    cfg, runs, raw = args.cfg, [], []
+    for repeat in range(cfg["repeats"]):
+        for setup in cfg["setups"]:
+            name, flags = setup["name"], [*cfg["gateway_flags"], *setup["flags"]]
+            with common.gateway(args.url, *flags, env=KEYS) as url:
                 # Same arrival times for every setup; different prompts.
-                result = asyncio.run(both(url, a.duration, 500 + repeat, name))
-            runs.append({"setup": name, "repeat": repeat, **result})
-            p_ = result["polite"]
-            print(json.dumps({"setup": name, "polite_ok": p_["ok"], "polite_arrivals": p_["arrivals"],
-                              "polite_e2e_p95_s": p_["e2e_p95_s"],
-                              "greedy_goodput": result["greedy"]["goodput_per_s"]}), flush=True)
-    common.save("results/fairness.json", {"duration_s": a.duration, "runs": runs})
+                greedy, polite = asyncio.run(both(url, cfg, cfg["seed"] + repeat, name))
+            tag = {"setup": name, "repeat": repeat}
+            raw += [{**tag, "client": client, **row}
+                    for client, rows in (("greedy", greedy), ("polite", polite)) for row in rows]
+            runs.append({**tag, "greedy": loadgen.summarize(greedy, cfg["duration"]),
+                         "polite": loadgen.summarize(polite, cfg["duration"])})
+            p = runs[-1]["polite"]
+            print(json.dumps({**tag, "polite_ok": p["ok"], "polite_arrivals": p["arrivals"],
+                              "polite_e2e_p95_s": p["e2e_p95_s"],
+                              "greedy_goodput": runs[-1]["greedy"]["goodput_per_s"]}), flush=True)
+    common.save_raw(args, "fairness", raw)
+    common.save(args, "fairness", {"runs": runs})
 
 
 if __name__ == "__main__":
