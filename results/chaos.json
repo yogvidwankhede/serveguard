@@ -1,11 +1,16 @@
 {
  "meta": {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "machine": "arm64",
   "python": "3.12.16",
-  "chip": "Apple M4 Max"
+  "commit": "07e08fa",
+  "chip": "Apple M4 Max",
+  "vllm": "0.35.0+cpu",
+  "config": {
+   "rate": 40,
+   "seed": 1
+  }
  },
- "rate_per_s": 40,
  "runs": [
   {
    "setup": "resilience on",
@@ -30,7 +35,7 @@
       "circuit_open": 185
      },
      "upstream_received": 25,
-     "failed_p50_s": 0.0015768186995046563
+     "failed_p50_s": 0.0016099344138638116
     },
     {
      "phase": "healthy",
@@ -41,7 +46,7 @@
       "ok": 165
      },
      "upstream_received": 165,
-     "failed_p50_s": 0.0013525084677894483
+     "failed_p50_s": 0.0013779779546894133
     },
     {
      "phase": "hang",
@@ -52,7 +57,7 @@
       "circuit_open": 139
      },
      "upstream_received": 59,
-     "failed_p50_s": 0.0018383782116870862
+     "failed_p50_s": 0.001695223654678557
     },
     {
      "phase": "healthy",
@@ -64,7 +69,7 @@
       "truncated": 1
      },
      "upstream_received": 117,
-     "failed_p50_s": 0.0017772239489204367
+     "failed_p50_s": 0.0015470962898689322
     },
     {
      "phase": "cut streams",
@@ -75,7 +80,7 @@
       "circuit_open": 196
      },
      "upstream_received": 15,
-     "failed_p50_s": 0.0018090057792505831
+     "failed_p50_s": 0.0015665928222006187
     },
     {
      "phase": "healthy",
@@ -83,12 +88,12 @@
      "requests": 204,
      "outcomes": {
       "circuit_open": 52,
-      "ok": 145,
-      "truncated": 6,
+      "ok": 144,
+      "truncated": 7,
       "upstream_error": 1
      },
      "upstream_received": 152,
-     "failed_p50_s": 0.00185648831029539
+     "failed_p50_s": 0.0016669274264131673
     },
     {
      "phase": "killed",
@@ -99,7 +104,7 @@
       "circuit_open": 177
      },
      "upstream_received": null,
-     "failed_p50_s": 0.001782618951438053
+     "failed_p50_s": 0.0015394633592222817
     },
     {
      "phase": "healthy",
@@ -111,7 +116,7 @@
       "ok": 288
      },
      "upstream_received": 288,
-     "failed_p50_s": 0.001783626748874667
+     "failed_p50_s": 0.0015767141230753623
     }
    ]
   },
@@ -136,8 +141,8 @@
      "outcomes": {
       "upstream 503": 199
      },
-     "upstream_received": 199,
-     "failed_p50_s": 0.0020711860506708035
+     "upstream_received": 198,
+     "failed_p50_s": 0.0017616438562981784
     },
     {
      "phase": "healthy",
@@ -157,7 +162,7 @@
       "upstream_timeout": 198
      },
      "upstream_received": 198,
-     "failed_p50_s": 1.0023787265536157
+     "failed_p50_s": 1.002053426920611
     },
     {
      "phase": "healthy",
@@ -176,8 +181,8 @@
      "outcomes": {
       "truncated": 210
      },
-     "upstream_received": 211,
-     "failed_p50_s": 0.13744598104585748
+     "upstream_received": 210,
+     "failed_p50_s": 0.13637528345861938
     },
     {
      "phase": "healthy",
@@ -189,7 +194,7 @@
       "upstream_error": 1
      },
      "upstream_received": 204,
-     "failed_p50_s": 0.14590985090308095
+     "failed_p50_s": 0.14535980890650535
     },
     {
      "phase": "killed",
@@ -199,18 +204,18 @@
       "upstream_error": 187
      },
      "upstream_received": null,
-     "failed_p50_s": 0.002032483423136
+     "failed_p50_s": 0.0019073440053034574
     },
     {
      "phase": "healthy",
      "seconds": 8,
      "requests": 344,
      "outcomes": {
-      "upstream_error": 15,
-      "ok": 329
+      "upstream_error": 14,
+      "ok": 330
      },
-     "upstream_received": 329,
-     "failed_p50_s": 0.0021985347966619884
+     "upstream_received": 330,
+     "failed_p50_s": 0.0021473963715834543
     }
    ]
   }
