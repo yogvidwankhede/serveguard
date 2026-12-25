@@ -30,17 +30,17 @@ def bootstrap_ci(values, rounds=2000, seed=0):
     return [medians[int(0.025 * rounds)], medians[int(0.975 * rounds)]]
 
 
-async def added_latency(direct, via, stream, headers, pairs=600):
+async def added_latency(direct, via, stream, headers, pairs, warmup):
     rows = []
     r = random.Random(1)
     async with aiohttp.ClientSession() as session:
-        for i in range(pairs + 50):
+        for i in range(pairs + warmup):
             order = [("direct", direct, {}), ("gateway", via, headers)]
             r.shuffle(order)
             row = {}
             for name, url, h in order:
                 row[name] = await timed(session, url, stream, h)
-            if i >= 50:  # warm-up
+            if i >= warmup:
                 rows.append(row)
     out = {"pairs": pairs, "stream": stream}
     for index, metric in enumerate(("first_byte_ms", "total_ms")):
@@ -50,10 +50,10 @@ async def added_latency(direct, via, stream, headers, pairs=600):
             "gateway_p50": statistics.median(row["gateway"][index] for row in rows),
             "added_median": statistics.median(diffs), "added_median_ci95": bootstrap_ci(diffs),
             "added_p99_of_pairs": percentile(diffs, 99)}
-    return out
+    return out, rows
 
 
-async def throughput(url, headers, concurrency, seconds=10):
+async def throughput(url, headers, concurrency, seconds):
     done = 0
     async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit=0)) as session:
         end = time.monotonic() + seconds
@@ -69,6 +69,8 @@ async def throughput(url, headers, concurrency, seconds=10):
 
 
 def main():
+    args = common.arguments("overhead", __doc__, url=False)
+    cfg, raw = args.cfg, []
     key = "bench-key"
     auth = {"Authorization": f"Bearer {key}"}
     env = {"SERVEGUARD_API_KEYS": f"bench:{key}"}
@@ -77,18 +79,21 @@ def main():
     with common.fake_upstream("--first-delay", "0.01", "--chunk-delay", "0.001") as (up, _):
         with common.gateway(up, *big, env=env) as url:
             for stream in (False, True):
-                row = asyncio.run(added_latency(up, url, stream, auth))
+                row, pairs = asyncio.run(added_latency(up, url, stream, auth, cfg["pairs"], cfg["warmup"]))
+                raw += [{"stream": stream, **pair} for pair in pairs]
                 results["latency"].append(row)
                 print(json.dumps(row), flush=True)
     flags = ("--first-delay", "0", "--chunk-delay", "0", "--chunks", "1")
     with common.fake_upstream(*flags) as (up, _), common.gateway(up, *big, env=env) as url:
-        for repeat in range(3):
+        for repeat in range(cfg["throughput_repeats"]):
             for name, target, headers in (("direct", up, {}), ("gateway", url, auth)):
-                rps = asyncio.run(throughput(target, headers, 64))
+                concurrency = cfg["throughput_concurrency"]
+                rps = asyncio.run(throughput(target, headers, concurrency, cfg["throughput_seconds"]))
                 results["throughput"].append(
-                    {"target": name, "repeat": repeat, "concurrency": 64, "requests_per_s": rps})
+                    {"target": name, "repeat": repeat, "concurrency": concurrency, "requests_per_s": rps})
                 print(json.dumps(results["throughput"][-1]), flush=True)
-    common.save("results/overhead.json", results)
+    common.save_raw(args, "overhead", raw)
+    common.save(args, "overhead", results)
 
 
 if __name__ == "__main__":

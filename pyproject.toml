@@ -6,6 +6,10 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["aiohttp>=3.9", "prometheus-client>=0.20"]
 
+[project.optional-dependencies]
+experiments = ["matplotlib>=3.8"]
+dev = ["ruff==0.17.6"]
+
 [project.scripts]
 serveguard = "serveguard.__main__:main"
 

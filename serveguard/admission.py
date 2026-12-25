@@ -22,7 +22,16 @@ class Admission:
         self._clients = collections.Counter()
         self.pending = 0  # running plus waiting
 
-    def slot(self, client="anonymous"):
+    @classmethod
+    def from_config(cls, config):
+        return cls(config.max_in_flight, config.max_queued, config.queue_timeout, config.max_per_client)
+
+    def slot(self, client="anonymous", tokens=0):
+        """Async context manager holding one place. Raise `Overloaded` to refuse.
+
+        `tokens` is the request's worst-case output, for policies that weigh requests.
+        This one ignores it.
+        """
         return _Slot(self, client)
 
 

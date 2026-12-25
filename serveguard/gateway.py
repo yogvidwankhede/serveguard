@@ -6,6 +6,7 @@ upstream (with bounded retries), stream back.
 import asyncio
 import hashlib
 import hmac
+import importlib
 import json
 import math
 import secrets
@@ -16,7 +17,7 @@ from aiohttp import web
 from prometheus_client import generate_latest
 
 from . import auth
-from .admission import Admission, Overloaded
+from .admission import Overloaded
 from .config import Config
 from .limits import BadRequest, enforce
 from .ratelimit import RateLimiter
@@ -42,8 +43,8 @@ class Gateway:
     def __init__(self, config):
         self.cfg = config
         self.metrics = Metrics()
-        self.admission = Admission(config.max_in_flight, config.max_queued,
-                                   config.queue_timeout, config.max_per_client)
+        module, _, name = config.admission.partition(":")
+        self.admission = getattr(importlib.import_module(module), name).from_config(config)
         self.limiter = RateLimiter(config.requests_per_s, config.request_burst,
                                    config.tokens_per_min)
         self.breaker = CircuitBreaker(config.breaker_window, config.breaker_min_volume,
@@ -140,7 +141,7 @@ class Gateway:
         healthy = None  # what this request says about the upstream
         try:
             queued = time.monotonic()
-            async with self.admission.slot(client):
+            async with self.admission.slot(client, tokens):
                 waited = time.monotonic() - queued
                 self.metrics.queue.observe(waited)
                 record["queue_ms"] = round(waited * 1000, 1)

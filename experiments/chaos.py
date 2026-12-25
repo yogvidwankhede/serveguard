@@ -17,7 +17,6 @@ PHASES = [("healthy", "ok", 5), ("503s", "503", 5), ("healthy", "ok", 5), ("hang
           ("killed", "kill", 5), ("healthy", "ok", 8)]
 SETUPS = {"resilience on": ("--breaker-cooldown", "1"),
           "resilience off": ("--max-retries", "0", "--breaker-min-volume", "1000000")}
-RATE = 40
 
 
 def post(url, data):
@@ -29,10 +28,10 @@ def stats(url):
     return json.load(urllib.request.urlopen(url + "/stats", timeout=5))
 
 
-async def drive(url, upstream, port, process, restarted):
+async def drive(url, upstream, port, process, restarted, rate, seed):
     """Apply the fault schedule; return how many requests the upstream saw in each phase."""
     total = sum(p[2] for p in PHASES)
-    load = asyncio.create_task(loadgen.run(url, "m", RATE, total, seed=1, request_timeout=30,
+    load = asyncio.create_task(loadgen.run(url, "m", rate, total, seed=seed, request_timeout=30,
                                            make_body=lambda i: {"prompt": "x"}))
     received, start, at = [], time.monotonic(), 0
     for _, mode, seconds in PHASES:
@@ -56,18 +55,21 @@ async def drive(url, upstream, port, process, restarted):
 
 
 def main():
-    results = []
+    args = common.arguments("chaos", __doc__, url=False)
+    results, raw = [], []
     for setup, flags in SETUPS.items():
         port = common.free_port()
         restarted = []
         with common.fake_upstream(port=port) as (upstream, process):
             common_flags = ("--first-byte-timeout", "1", "--max-in-flight", "64", "--max-queued", "64")
             with common.gateway(upstream, *common_flags, *flags) as url:
-                rows, received = asyncio.run(drive(url, upstream, port, process, restarted))
+                rows, received = asyncio.run(drive(url, upstream, port, process, restarted,
+                                                   args.cfg["rate"], args.cfg["seed"]))
                 retries = common.scrape(url, "sg_retries_total")
         for context in restarted:
             context.__exit__(None, None, None)
         phases, at = [], 0
+        raw += [{"setup": setup, **row} for row in rows]
         for (name, _, seconds), seen in zip(PHASES, received, strict=True):
             inside = [r for r in rows if at <= r["at"] < at + seconds]
             outcomes = collections.Counter(
@@ -79,7 +81,8 @@ def main():
         results.append({"setup": setup, "retries": retries, "phases": phases})
         for row in phases:
             print(setup, json.dumps(row), flush=True)
-    common.save("results/chaos.json", {"rate_per_s": RATE, "runs": results})
+    common.save_raw(args, "chaos", raw)
+    common.save(args, "chaos", {"runs": results})
 
 
 if __name__ == "__main__":

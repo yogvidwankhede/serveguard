@@ -1,9 +1,26 @@
 {
+ "meta": {
+  "date": "2026-12-25",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "commit": "00cc2f2",
+  "chip": "Apple M4 Max",
+  "vllm": "0.35.0+cpu",
+  "config": {
+   "burst": 64,
+   "gateway_flags": [
+    "--max-in-flight",
+    "8",
+    "--max-queued",
+    "8"
+   ]
+  }
+ },
  "burst": 64,
  "status_counts": {
   "200": 16,
   "429": 48
  },
- "slowest_ok_s": 1.7555908750000526,
- "slowest_refused_s": 0.005963125000107539
+ "slowest_ok_s": 1.9477033330040285,
+ "slowest_refused_s": 0.006336708000162616
 }

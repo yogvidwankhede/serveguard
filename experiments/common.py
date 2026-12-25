@@ -1,5 +1,7 @@
 """Start and stop the processes an experiment needs, and record what it ran on."""
+import argparse
 import contextlib
+import gzip
 import json
 import os
 import platform
@@ -8,10 +10,11 @@ import socket
 import subprocess
 import sys
 import time
+import tomllib
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL = "Qwen/Qwen3-0.6B"
+CONFIG = os.path.join(ROOT, "experiments", "config.toml")
 
 
 def free_port():
@@ -72,21 +75,55 @@ def fake_upstream(*flags, port=None):
         yield url, process
 
 
-def vllm_command(port):
-    return [shutil.which("vllm") or "vllm", "serve", MODEL, "--served-model-name", "qwen",
-            "--port", str(port)]
+def arguments(section, description, url=True):
+    """Common flags, and the experiment's section of the config file as a dict."""
+    p = argparse.ArgumentParser(description=description.splitlines()[0])
+    p.add_argument("--config", default=CONFIG)
+    p.add_argument("--out", default="runs/latest", help="directory for results (committed: results)")
+    if url:
+        p.add_argument("--url", default="http://127.0.0.1:8000", help="model server")
+    a = p.parse_args()
+    a.out = os.path.abspath(a.out)
+    with open(a.config, "rb") as f:
+        config = tomllib.load(f)
+    a.server, a.cfg = config["server"], config.get(section, {})
+    return a
 
 
-def save(path, data):
-    meta = {"date": time.strftime("%Y-%m-%d"), "machine": platform.machine(),
-            "python": platform.python_version()}
+def vllm_command(model, port, *flags):
+    return [shutil.which("vllm") or "vllm", "serve", model, "--served-model-name", "qwen",
+            "--port", str(port), *flags]
+
+
+def _output(*command):
     with contextlib.suppress(OSError, subprocess.SubprocessError):
-        meta["chip"] = subprocess.check_output(
-            ["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w") as f:
-        json.dump({"meta": meta, **data}, f, indent=1)
+        return subprocess.check_output(command, text=True, stderr=subprocess.DEVNULL, cwd=ROOT).strip()
+    return None
+
+
+def metadata():
+    meta = {"date": time.strftime("%Y-%m-%d"), "machine": platform.machine(),
+            "python": platform.python_version(), "commit": _output("git", "rev-parse", "--short", "HEAD"),
+            "chip": _output("sysctl", "-n", "machdep.cpu.brand_string")}
+    version = _output(shutil.which("vllm") or "vllm", "--version")
+    meta["vllm"] = version.splitlines()[-1] if version else None
+    return meta
+
+
+def save(args, name, data):
+    """Write <out>/<name>.json with what produced it."""
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, name + ".json"), "w") as f:
+        json.dump({"meta": {**metadata(), "config": args.cfg}, **data}, f, indent=1)
         f.write("\n")
+
+
+def save_raw(args, name, rows):
+    """One JSON object per request, so results can be re-analysed without re-running."""
+    os.makedirs(os.path.join(args.out, "raw"), exist_ok=True)
+    with gzip.open(os.path.join(args.out, "raw", name + ".jsonl.gz"), "wt") as f:
+        for row in rows:
+            f.write(json.dumps(row) + "\n")
 
 
 def scrape(url, name):

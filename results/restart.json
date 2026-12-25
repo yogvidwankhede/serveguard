@@ -1,0 +1,50 @@
+{
+ "meta": {
+  "date": "2026-12-25",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "commit": "00cc2f2",
+  "chip": "Apple M4 Max",
+  "vllm": "0.35.0+cpu",
+  "config": {
+   "rate": 4,
+   "duration": 90,
+   "kill_at_s": 15,
+   "seed": 7
+  }
+ },
+ "rate_per_s": 4,
+ "killed_at_s": 15.043667166988598,
+ "healthy_again_at_s": 31.703083083993988,
+ "seconds_from_healthy_to_first_success": 1.198216916006011,
+ "phases": [
+  {
+   "phase": "before kill",
+   "requests": 71,
+   "outcomes": {
+    "ok": 69,
+    "upstream_error": 2
+   },
+   "failed_p50_s": 0.05816958306240849
+  },
+  {
+   "phase": "server down",
+   "requests": 79,
+   "outcomes": {
+    "upstream_error": 9,
+    "circuit_open": 69,
+    "ok": 1
+   },
+   "failed_p50_s": 0.002612704600323923
+  },
+  {
+   "phase": "after restart",
+   "requests": 226,
+   "outcomes": {
+    "circuit_open": 3,
+    "ok": 223
+   },
+   "failed_p50_s": 0.0014785931125516072
+  }
+ ]
+}
