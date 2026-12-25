@@ -9,7 +9,7 @@ these are claimed to be unstudied: check the literature before claiming novelty 
 make setup        # .venv with the gateway, ruff and matplotlib
 make test
 make smoke        # gateway overhead and fault tests, no model
-make reproduce    # everything; needs vLLM on PATH and the two models in experiments/config.toml
+make reproduce    # everything, into runs/latest; needs vLLM on PATH and the two models in experiments/config.toml
 ```
 
 `experiments/run.py <name> --out runs/x` runs one experiment. It starts a fresh model server
@@ -25,11 +25,11 @@ where one is needed, so nothing is cached from an earlier run.
 | `waste` | model work done after it stopped being wanted | `[waste]` | `waste.json` |
 | `restart` | what happens when the model server is killed? | `[restart]` | `restart.json` |
 | `overload` | a single burst above the admission limit | `[overload]` | `overload.json` |
-| `prefix` | prefix caching off and on | `[prefix]` | `bench_prefix_*.json` |
+| `prefix` | prefix caching off and on | `[prefix]` | `prefix.json` |
 | `quantization` | do 4-bit weights change answers? | `[server]` | `quantization.json` |
 
 Every JSON file records the date, chip, Python and vLLM versions, git commit and the config
-section used. Per-request data is in `raw/<name>.jsonl.gz` (not for `overload`, `prefix` or
+section used. Per-request data is in `raw/<name>.jsonl.gz` (not for `waste`, `overload`, `prefix` or
 `quantization`), so you can re-analyse without re-running. Seeds fix the arrival times and
 prompts. They do not fix timing: expect latency to vary between runs and machines.
 

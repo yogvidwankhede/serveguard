@@ -5,6 +5,7 @@
     python experiments/run.py curves isolation --config my.toml
 """
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -28,15 +29,31 @@ def server(model, *flags, log):
     return url, common.child(common.vllm_command(model, port, *flags), url + "/health", log=log)
 
 
+def stamp(path, config, data):
+    """Record what produced a result, as common.save does for the other experiments."""
+    with open(path, "w") as f:
+        json.dump({"meta": {**common.metadata(), "config": config}, **data}, f, indent=1)
+        f.write("\n")
+
+
+def read(path):
+    with open(path) as f:
+        return json.load(f)
+
+
 def prefix(config, out, log):
     """Prefix caching off and on, one server each."""
+    runs = {}
     for label, flags in (("off", ["--no-enable-prefix-caching"]), ("on", [])):
         url, context = server(config["server"]["model"], *flags, log=log)
         with context:
             c = config["prefix"]
             script("bench", "--url", url, "--model", "qwen", "--requests", str(c["requests"]),
                    "--repeats", str(c["repeats"]), "--max-tokens", str(c["max_tokens"]),
-                   "--out", os.path.join(out, f"bench_prefix_{label}.json"))
+                   "--out", path := os.path.join(out, f"bench_prefix_{label}.json"))
+        runs[label] = read(path)
+        os.remove(path)
+    stamp(os.path.join(out, "prefix.json"), config["prefix"], {"runs": runs})
 
 
 def quantization(config, out, log):
@@ -47,9 +64,9 @@ def quantization(config, out, log):
         with context:
             files.append(os.path.join(out, f"outputs_{label}.json"))
             script("outputs", "save", "--url", url, "--out", files[-1])
-    with open(os.path.join(out, "quantization.json"), "w") as f:
-        subprocess.run([sys.executable, "experiments/outputs.py", "compare", *files],
-                       cwd=common.ROOT, check=True, stdout=f)
+    compared = subprocess.check_output([sys.executable, "experiments/outputs.py", "compare", *files],
+                                       cwd=common.ROOT, text=True)
+    stamp(os.path.join(out, "quantization.json"), config["server"], json.loads(compared))
 
 
 def main():
