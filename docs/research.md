@@ -57,7 +57,9 @@ flags = ["--admission", "mypolicy:TokenBudget", "--max-in-flight", "16"]
 
 1. **Adaptive concurrency limit.** The limit here is fixed and was not tuned to the SLO. Can an
    additive-increase or latency-gradient controller (as in Netflix's `concurrency-limits`)
-   match the best fixed limit across load and prompt lengths? *Change:* new admission class.
+   match the best fixed limit across load and prompt lengths? In the committed `curves` run, 8 in
+   flight with 4 queued held goodput under overload and 16 with 32 did not, but both limit and queue
+   depth changed, so their effects are not separated. *Change:* new admission class.
    *Run:* `curves` with one setup per fixed limit and one for the controller.
 2. **Token-aware admission.** Requests differ in cost by orders of magnitude. Does limiting
    in-flight prompt plus output tokens beat limiting requests on a mixed workload? *Change:*

@@ -1,0 +1,105 @@
+{
+ "meta": {
+  "date": "2026-12-25",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "commit": "00cc2f2",
+  "chip": "Apple M4 Max",
+  "vllm": "0.35.0+cpu",
+  "config": {
+   "pairs": 600,
+   "warmup": 50,
+   "throughput_concurrency": 64,
+   "throughput_seconds": 10,
+   "throughput_repeats": 3
+  }
+ },
+ "latency": [
+  {
+   "pairs": 600,
+   "stream": false,
+   "first_byte_ms": {
+    "direct_p50": 47.27947949868394,
+    "gateway_p50": 48.9556250104215,
+    "added_median": 1.8316869900445454,
+    "added_median_ci95": [
+     1.7068540037143975,
+     1.9518125045578927
+    ],
+    "added_p99_of_pairs": 5.345458994270302
+   },
+   "total_ms": {
+    "direct_p50": 47.308729495853186,
+    "gateway_p50": 49.03852049756097,
+    "added_median": 1.9189169979654253,
+    "added_median_ci95": [
+     1.7695625065243803,
+     2.019541490881238
+    ],
+    "added_p99_of_pairs": 5.35074999788776
+   }
+  },
+  {
+   "pairs": 600,
+   "stream": true,
+   "first_byte_ms": {
+    "direct_p50": 13.443917006952688,
+    "gateway_p50": 15.166270990448538,
+    "added_median": 1.7752085041138344,
+    "added_median_ci95": [
+     1.6800215016701259,
+     1.861666503828019
+    ],
+    "added_p99_of_pairs": 4.557541993563063
+   },
+   "total_ms": {
+    "direct_p50": 59.06683300418081,
+    "gateway_p50": 60.4327499968349,
+    "added_median": 1.378749504510779,
+    "added_median_ci95": [
+     1.2157080054748803,
+     1.6084580129245296
+    ],
+    "added_p99_of_pairs": 7.602917015901767
+   }
+  }
+ ],
+ "throughput": [
+  {
+   "target": "direct",
+   "repeat": 0,
+   "concurrency": 64,
+   "requests_per_s": 20610.0
+  },
+  {
+   "target": "gateway",
+   "repeat": 0,
+   "concurrency": 64,
+   "requests_per_s": 7056.1
+  },
+  {
+   "target": "direct",
+   "repeat": 1,
+   "concurrency": 64,
+   "requests_per_s": 20551.3
+  },
+  {
+   "target": "gateway",
+   "repeat": 1,
+   "concurrency": 64,
+   "requests_per_s": 6984.4
+  },
+  {
+   "target": "direct",
+   "repeat": 2,
+   "concurrency": 64,
+   "requests_per_s": 20693.2
+  },
+  {
+   "target": "gateway",
+   "repeat": 2,
+   "concurrency": 64,
+   "requests_per_s": 6958.8
+  }
+ ]
+}

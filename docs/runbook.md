@@ -40,7 +40,8 @@ the breaker is open and resume after one successful probe. Expect a few seconds 
 refusals beyond the model's own load time.
 
 **Latency high but nothing refused.** Admission limits are above what the model can serve
-within the SLO. Lower `--max-in-flight`.
+within the SLO. Lower `--max-in-flight` and `--max-queued`: in the [load test](benchmarks.md) a
+32-deep queue missed the latency target under overload even though nothing failed.
 
 **One client starving others.** Set `--max-per-client`, `--requests-per-s` or
 `--tokens-per-min`.

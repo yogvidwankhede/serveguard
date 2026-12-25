@@ -1,4 +1,16 @@
 {
+ "meta": {
+  "date": "2026-12-25",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "commit": "00cc2f2",
+  "chip": "Apple M4 Max",
+  "vllm": "0.35.0+cpu",
+  "config": {
+   "model": "Qwen/Qwen3-0.6B",
+   "quantized_model": "mlx-community/Qwen3-0.6B-4bit"
+  }
+ },
  "n": 200,
  "identical_text": 0.0,
  "accuracy_a": 1.0,

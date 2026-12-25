@@ -1,0 +1,42 @@
+{
+ "meta": {
+  "date": "2026-12-25",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "commit": "1c54a0f",
+  "chip": "Apple M4 Max",
+  "vllm": "0.35.0+cpu",
+  "config": {
+   "baseline_commit": "7e448d6",
+   "give_up_after_s": 1.0
+  }
+ },
+ "runs": [
+  {
+   "gateway": "first version",
+   "case": "client gives up after 1 s of a 1000-token reply",
+   "tokens_generated": 1000.0,
+   "busy_s": 7.630376000000979
+  },
+  {
+   "gateway": "first version",
+   "case": "asks for n=4 x 3000 tokens, cap is 1024",
+   "status": 200,
+   "tokens_generated": 12000.0,
+   "busy_s": 24.860240499998326
+  },
+  {
+   "gateway": "this version",
+   "case": "client gives up after 1 s of a 1000-token reply",
+   "tokens_generated": 150.0,
+   "busy_s": 3.0311404169915477
+  },
+  {
+   "gateway": "this version",
+   "case": "asks for n=4 x 3000 tokens, cap is 1024",
+   "status": 200,
+   "tokens_generated": 4096.0,
+   "busy_s": 8.359509749992867
+  }
+ ]
+}
