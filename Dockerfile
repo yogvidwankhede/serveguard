@@ -6,5 +6,8 @@ COPY serveguard serveguard
 RUN useradd --system app
 USER app
 EXPOSE 8080
-# main() binds to loopback for local use; in a container listen on all interfaces.
-CMD ["python", "-c", "from aiohttp import web; import os; from serveguard.gateway import create_app; web.run_app(create_app(os.environ['UPSTREAM']), host='0.0.0.0', port=8080)"]
+# Listening on all interfaces requires API keys (SERVEGUARD_API_KEYS or SERVEGUARD_KEYS_FILE).
+ENV SERVEGUARD_HOST=0.0.0.0 PYTHONUNBUFFERED=1
+HEALTHCHECK CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+# Exec form, so SIGTERM reaches the gateway and it can drain.
+ENTRYPOINT ["python", "-m", "serveguard"]
