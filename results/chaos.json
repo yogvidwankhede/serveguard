@@ -1,0 +1,218 @@
+{
+ "meta": {
+  "date": "2026-12-24",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "chip": "Apple M4 Max"
+ },
+ "rate_per_s": 40,
+ "runs": [
+  {
+   "setup": "resilience on",
+   "retries": 21.0,
+   "phases": [
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 211,
+     "outcomes": {
+      "ok": 211
+     },
+     "upstream_received": 211,
+     "failed_p50_s": null
+    },
+    {
+     "phase": "503s",
+     "seconds": 5,
+     "requests": 199,
+     "outcomes": {
+      "upstream 503": 14,
+      "circuit_open": 185
+     },
+     "upstream_received": 25,
+     "failed_p50_s": 0.0015768186995046563
+    },
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 189,
+     "outcomes": {
+      "circuit_open": 24,
+      "ok": 165
+     },
+     "upstream_received": 165,
+     "failed_p50_s": 0.0013525084677894483
+    },
+    {
+     "phase": "hang",
+     "seconds": 5,
+     "requests": 198,
+     "outcomes": {
+      "upstream_timeout": 59,
+      "circuit_open": 139
+     },
+     "upstream_received": 59,
+     "failed_p50_s": 0.0018383782116870862
+    },
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 171,
+     "outcomes": {
+      "circuit_open": 53,
+      "ok": 117,
+      "truncated": 1
+     },
+     "upstream_received": 117,
+     "failed_p50_s": 0.0017772239489204367
+    },
+    {
+     "phase": "cut streams",
+     "seconds": 5,
+     "requests": 210,
+     "outcomes": {
+      "truncated": 14,
+      "circuit_open": 196
+     },
+     "upstream_received": 15,
+     "failed_p50_s": 0.0018090057792505831
+    },
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 204,
+     "outcomes": {
+      "circuit_open": 52,
+      "ok": 145,
+      "truncated": 6,
+      "upstream_error": 1
+     },
+     "upstream_received": 152,
+     "failed_p50_s": 0.00185648831029539
+    },
+    {
+     "phase": "killed",
+     "seconds": 5,
+     "requests": 187,
+     "outcomes": {
+      "upstream_error": 10,
+      "circuit_open": 177
+     },
+     "upstream_received": null,
+     "failed_p50_s": 0.001782618951438053
+    },
+    {
+     "phase": "healthy",
+     "seconds": 8,
+     "requests": 344,
+     "outcomes": {
+      "circuit_open": 55,
+      "upstream_error": 1,
+      "ok": 288
+     },
+     "upstream_received": 288,
+     "failed_p50_s": 0.001783626748874667
+    }
+   ]
+  },
+  {
+   "setup": "resilience off",
+   "retries": 0.0,
+   "phases": [
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 211,
+     "outcomes": {
+      "ok": 211
+     },
+     "upstream_received": 211,
+     "failed_p50_s": null
+    },
+    {
+     "phase": "503s",
+     "seconds": 5,
+     "requests": 199,
+     "outcomes": {
+      "upstream 503": 199
+     },
+     "upstream_received": 199,
+     "failed_p50_s": 0.0020711860506708035
+    },
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 189,
+     "outcomes": {
+      "ok": 189
+     },
+     "upstream_received": 189,
+     "failed_p50_s": null
+    },
+    {
+     "phase": "hang",
+     "seconds": 5,
+     "requests": 198,
+     "outcomes": {
+      "upstream_timeout": 198
+     },
+     "upstream_received": 198,
+     "failed_p50_s": 1.0023787265536157
+    },
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 171,
+     "outcomes": {
+      "ok": 171
+     },
+     "upstream_received": 170,
+     "failed_p50_s": null
+    },
+    {
+     "phase": "cut streams",
+     "seconds": 5,
+     "requests": 210,
+     "outcomes": {
+      "truncated": 210
+     },
+     "upstream_received": 211,
+     "failed_p50_s": 0.13744598104585748
+    },
+    {
+     "phase": "healthy",
+     "seconds": 5,
+     "requests": 204,
+     "outcomes": {
+      "ok": 197,
+      "truncated": 6,
+      "upstream_error": 1
+     },
+     "upstream_received": 204,
+     "failed_p50_s": 0.14590985090308095
+    },
+    {
+     "phase": "killed",
+     "seconds": 5,
+     "requests": 187,
+     "outcomes": {
+      "upstream_error": 187
+     },
+     "upstream_received": null,
+     "failed_p50_s": 0.002032483423136
+    },
+    {
+     "phase": "healthy",
+     "seconds": 8,
+     "requests": 344,
+     "outcomes": {
+      "upstream_error": 15,
+      "ok": 329
+     },
+     "upstream_received": 329,
+     "failed_p50_s": 0.0021985347966619884
+    }
+   ]
+  }
+ ]
+}

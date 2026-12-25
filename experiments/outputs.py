@@ -38,8 +38,8 @@ def compare(a, b):
             "identical_text": sum(x["text"] == y["text"] for x, y in zip(a, b, strict=True)) / len(a),
             "accuracy_a": sum(x["correct"] for x in a) / len(a),
             "accuracy_b": sum(x["correct"] for x in b) / len(b),
-            "answers_lost": sum(x["correct"] and not y["correct"] for x, y in zip(a, b)),
-            "answers_gained": sum(y["correct"] and not x["correct"] for x, y in zip(a, b))}
+            "answers_lost": sum(x["correct"] and not y["correct"] for x, y in zip(a, b, strict=True)),
+            "answers_gained": sum(y["correct"] and not x["correct"] for x, y in zip(a, b, strict=True))}
 
 
 def main():

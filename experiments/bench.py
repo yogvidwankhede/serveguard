@@ -66,7 +66,8 @@ def main():
     for rep in range(a.repeats):
         for concurrency in (1, 4, 16):
             for shared in (False, True):
-                row = asyncio.run(bench(a.url, a.model, shared, concurrency, a.requests, a.max_tokens, offset))
+                row = asyncio.run(bench(a.url, a.model, shared, concurrency,
+                                        a.requests, a.max_tokens, offset))
                 offset += a.requests  # never resend a unique prompt
                 row["repeat"] = rep
                 results.append(row)
