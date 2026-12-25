@@ -15,6 +15,16 @@ jobs:
       - run: pip install -e . ruff==0.17.6
       - run: ruff check .
       - run: python -m unittest discover -s tests -t . -v
+  quickstart:   # the README commands, from a clean checkout
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: make setup
+      - run: make test
+      - run: make demo
+      - run: make smoke
   image:
     runs-on: ubuntu-latest
     steps:
