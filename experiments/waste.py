@@ -44,8 +44,9 @@ def main():
     args = common.arguments("waste", __doc__)
     long_reply = {"model": "qwen", "prompt": "Count:", "max_tokens": 1000, "ignore_eos": True,
                   "temperature": 0}
-    greedy = {"model": "qwen", "messages": [{"role": "user", "content": "Count."}], "temperature": 0,
-              "max_completion_tokens": 3000, "n": 4, "ignore_eos": True}
+    # Sampled, not greedy: vLLM rejects n>1 at temperature 0, which would hide what the gateway let through.
+    oversized = {"model": "qwen", "messages": [{"role": "user", "content": "Count."}], "temperature": 1,
+              "seed": 0, "max_completion_tokens": 3000, "n": 4, "ignore_eos": True}
     runs = []
     with tempfile.TemporaryDirectory() as baseline:
         archive = subprocess.check_output(["git", "archive", args.cfg["baseline_commit"], "serveguard"],
@@ -59,7 +60,7 @@ def main():
                 runs.append({"gateway": name, "case": "client gives up after 1 s of a 1000-token reply",
                              "tokens_generated": tokens, "busy_s": seconds})
                 (status, _), tokens, seconds = generated(
-                    args.url, lambda url=url: call(url, "/v1/chat/completions", greedy, 600))
+                    args.url, lambda url=url: call(url, "/v1/chat/completions", oversized, 600))
                 runs.append({"gateway": name, "case": "asks for n=4 x 3000 tokens, cap is 1024",
                              "status": status, "tokens_generated": tokens, "busy_s": seconds})
             for row in runs[-2:]:
