@@ -3,8 +3,10 @@
 A gateway for an OpenAI-compatible model server (built against vLLM), plus measurements of what
 serving choices change.
 
-- Bounded concurrency and a bounded queue: excess requests get 429 with `Retry-After`.
-- Token and body size caps, streaming passthrough, `/healthz`, `/readyz`, Prometheus `/metrics`.
+- API keys, per-client rate and token limits, bounded concurrency and queue (429 with `Retry-After`).
+- Caps on everything that multiplies work: `max_tokens`, `max_completion_tokens`, `n`, `best_of`, batches.
+- Timeouts, budgeted retries, circuit breaker, cancel on disconnect, graceful drain.
+- Per-client prefix-cache salt, W3C trace context, structured logs, Prometheus `/metrics`.
 - Request text is never logged. Non-root Docker image.
 
 ## Results
@@ -30,12 +32,11 @@ refusals; the slowest refusal took 6 ms.
 
 ## Run
     vllm serve Qwen/Qwen3-0.6B --served-model-name qwen --port 8000
-    python -m serveguard.gateway --upstream http://127.0.0.1:8000
-    python experiments/bench.py --model qwen --out results/bench.json
+    python -m serveguard --upstream http://127.0.0.1:8000
+
+With no keys it listens on loopback only. See [docs/runbook.md](docs/runbook.md) and
+[docs/architecture.md](docs/architecture.md).
 
 ## Limits
 One machine and a very small model; Apple Silicon numbers do not predict data-center GPUs.
-The benchmarks call vLLM directly, so gateway overhead is not measured. No authentication.
-The gateway listens on loopback unless run from the container.
-
-See [docs/runbook.md](docs/runbook.md).
+The results above call vLLM directly, so they do not include gateway overhead.
