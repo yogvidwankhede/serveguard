@@ -1,0 +1,8 @@
+{
+ "n": 200,
+ "identical_text": 0.0,
+ "accuracy_a": 1.0,
+ "accuracy_b": 0.89,
+ "answers_lost": 22,
+ "answers_gained": 0
+}
