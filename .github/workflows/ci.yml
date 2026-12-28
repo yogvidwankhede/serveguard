@@ -43,3 +43,14 @@ jobs:
           docker stop --time 20 sg
           test "$(docker inspect sg --format '{{.State.ExitCode}}')" = 0
           docker logs sg
+  stack:   # compose.yaml end to end: auth, load, model outage and recovery, drain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -e .
+      - run: python scripts/stack_test.py --report stack.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: stack-report, path: stack.json, if-no-files-found: ignore}

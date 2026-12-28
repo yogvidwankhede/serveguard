@@ -12,6 +12,37 @@ Every flag can also be set as `SERVEGUARD_<NAME>`. `python -m serveguard --help`
 
 Probes: liveness `/healthz`, readiness `/readyz` (fails when the model is down or during drain).
 
+## Run as a deployment
+
+[`compose.yaml`](../compose.yaml) runs the gateway in a read-only, non-root container with a
+health check, in front of a stand-in model server:
+
+```bash
+export SERVEGUARD_API_KEYS=me:$(openssl rand -hex 24)
+docker compose up --build --wait
+```
+
+```bash
+curl http://127.0.0.1:8080/v1/completions -H "Authorization: Bearer ${SERVEGUARD_API_KEYS#me:}" \
+  -d '{"model": "qwen", "prompt": "hi", "max_tokens": 8}'
+```
+
+```bash
+docker compose down
+```
+
+For a real model server, set `UPSTREAM` to its address and add `--no-deps gateway` to the `up`
+command. A server on the same Linux host also needs an `extra_hosts` entry to be reachable as
+`host.docker.internal`; that setup has not been tested.
+
+## Check a deployment
+
+`make stack` (or `python scripts/stack_test.py`) brings the compose stack up and checks, in order:
+probes, key enforcement, a light open-loop load with no failures, a model outage (not ready, fast
+5xx, breaker opens), recovery without a gateway restart, and a SIGTERM during running requests
+(all complete, exit code 0). `--local` runs the same checks on two processes without Docker. CI
+runs the compose version on every push. It tests behaviour, not performance.
+
 ## Deploy and drain
 
 On SIGTERM the gateway fails `/readyz`, keeps serving for `--drain-delay` (5 s) so load

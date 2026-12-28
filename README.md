@@ -115,6 +115,7 @@ which questions are still open.
 - Some experiments were run once: fault injection, server restart, burst and wasted work.
 - State is per process: N replicas allow N times the configured limits.
 - No TLS and no rate limit on unauthenticated requests. Put it behind something that does both.
-- The Docker image is built and probed in CI; it was not run on the machine used for the results.
+- The Docker image and the [compose stack](compose.yaml) are tested in CI against a stand-in model,
+  not with a real one, and were not run on the machine used for the results.
 - Nothing here is a new technique. LiteLLM, the vLLM production stack router and Envoy AI
   Gateway do much more.
