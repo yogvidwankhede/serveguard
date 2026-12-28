@@ -9,5 +9,7 @@ test:
 	$(PY) -m ruff check . && $(PY) -m unittest discover -s tests -t .
 smoke:            ## overhead and fault tests, no model needed
 	$(PY) experiments/run.py smoke
+stack:            ## deployment test with docker compose (stand-in model)
+	$(PY) scripts/stack_test.py
 reproduce:        ## every experiment (needs vLLM and the two models); writes runs/latest
 	$(PY) experiments/run.py all

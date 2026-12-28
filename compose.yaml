@@ -1,0 +1,39 @@
+# The gateway in front of a stand-in model server, to try a deployment without a model or GPU.
+#
+#   export SERVEGUARD_API_KEYS=me:$(openssl rand -hex 24)
+#   docker compose up --build --wait
+#
+# In front of a real server, set UPSTREAM (for example http://host.docker.internal:8000) and
+# start only the gateway: docker compose up --build --wait --no-deps gateway
+services:
+  model:
+    build: .
+    image: serveguard
+    entrypoint: ["python", "/stub/fake_upstream.py", "--host", "0.0.0.0", "--port", "8000",
+                 "--chunk-delay", "0.03", "--capacity", "64"]
+    volumes: ["./experiments:/stub:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      retries: 15
+
+  gateway:
+    image: serveguard
+    build: .
+    environment:
+      SERVEGUARD_UPSTREAM: ${UPSTREAM:-http://model:8000}
+      SERVEGUARD_API_KEYS: ${SERVEGUARD_API_KEYS:?set it to name:key}
+    ports: ["127.0.0.1:${PORT:-8080}:8080"]
+    depends_on:
+      model: {condition: service_healthy}
+    # Longer than drain delay (5 s) plus drain timeout (30 s).
+    stop_grace_period: 45s
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # Readiness, so `--wait` returns once requests can be served.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=4)"]
+      interval: 2s
+      retries: 15

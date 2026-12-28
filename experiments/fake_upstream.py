@@ -57,13 +57,14 @@ def create(first_delay, chunk_delay, chunks, capacity):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--first-delay", type=float, default=0.05)
     p.add_argument("--chunk-delay", type=float, default=0.005)
     p.add_argument("--chunks", type=int, default=32)
     p.add_argument("--capacity", type=int, default=10000)
     a = p.parse_args()
-    web.run_app(create(a.first_delay, a.chunk_delay, a.chunks, a.capacity), host="127.0.0.1",
+    web.run_app(create(a.first_delay, a.chunk_delay, a.chunks, a.capacity), host=a.host,
                 port=a.port, access_log=None, handler_cancellation=True, print=None)
 
 
