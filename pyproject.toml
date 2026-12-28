@@ -1,8 +1,11 @@
 [project]
 name = "serveguard"
-version = "0.2.0"
+version = "0.1.0"
 description = "Gateway for a vLLM server: auth, limits, admission control, resilience and measurements"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Yogvid Wankhede"}]
 requires-python = ">=3.11"
 dependencies = ["aiohttp>=3.9", "prometheus-client>=0.20"]
 
@@ -14,7 +17,7 @@ dev = ["ruff==0.17.6"]
 serveguard = "serveguard.__main__:main"
 
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
