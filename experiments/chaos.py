@@ -54,20 +54,25 @@ async def drive(url, upstream, port, process, restarted, rate, seed):
     return await load, received
 
 
+def run_setup(flags, rate, seed):
+    """One pass through the schedule with its own upstream and gateway."""
+    port = common.free_port()
+    restarted = []
+    with common.fake_upstream(port=port) as (upstream, process):
+        common_flags = ("--first-byte-timeout", "1", "--max-in-flight", "64", "--max-queued", "64")
+        with common.gateway(upstream, *common_flags, *flags) as url:
+            rows, received = asyncio.run(drive(url, upstream, port, process, restarted, rate, seed))
+            retries = common.scrape(url, "sg_retries_total")
+    for context in restarted:
+        context.__exit__(None, None, None)
+    return rows, received, retries
+
+
 def main():
     args = common.arguments("chaos", __doc__, url=False)
     results, raw = [], []
     for setup, flags in SETUPS.items():
-        port = common.free_port()
-        restarted = []
-        with common.fake_upstream(port=port) as (upstream, process):
-            common_flags = ("--first-byte-timeout", "1", "--max-in-flight", "64", "--max-queued", "64")
-            with common.gateway(upstream, *common_flags, *flags) as url:
-                rows, received = asyncio.run(drive(url, upstream, port, process, restarted,
-                                                   args.cfg["rate"], args.cfg["seed"]))
-                retries = common.scrape(url, "sg_retries_total")
-        for context in restarted:
-            context.__exit__(None, None, None)
+        rows, received, retries = run_setup(flags, args.cfg["rate"], args.cfg["seed"])
         phases, at = [], 0
         raw += [{"setup": setup, **row} for row in rows]
         for (name, _, seconds), seen in zip(PHASES, received, strict=True):

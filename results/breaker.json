@@ -1,0 +1,142 @@
+{
+ "meta": {
+  "date": "2026-12-27",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "commit": "391aaf7",
+  "chip": "Apple M4 Max",
+  "vllm": "0.35.0+cpu",
+  "config": {
+   "rate": 40,
+   "seed": 1,
+   "repeats": 3,
+   "cooldowns": [
+    0.25,
+    1,
+    5
+   ]
+  }
+ },
+ "runs": [
+  {
+   "setup": "no breaker, no retries",
+   "repeat": 0,
+   "retries": 0.0,
+   "requests": 1913,
+   "ok": 1096,
+   "upstream_during_faults": 607,
+   "refused_after_recovery": 0,
+   "hang_failure_p50_s": 1.002172760781832
+  },
+  {
+   "setup": "cooldown 0.25 s",
+   "repeat": 0,
+   "retries": 24.0,
+   "requests": 1913,
+   "ok": 1045,
+   "upstream_during_faults": 121,
+   "refused_after_recovery": 65,
+   "hang_failure_p50_s": 0.0014698257436975837
+  },
+  {
+   "setup": "cooldown 1 s",
+   "repeat": 0,
+   "retries": 21.0,
+   "requests": 1913,
+   "ok": 968,
+   "upstream_during_faults": 100,
+   "refused_after_recovery": 143,
+   "hang_failure_p50_s": 0.0014536642120219767
+  },
+  {
+   "setup": "cooldown 5 s",
+   "repeat": 0,
+   "retries": 20.0,
+   "requests": 1913,
+   "ok": 778,
+   "upstream_during_faults": 90,
+   "refused_after_recovery": 333,
+   "hang_failure_p50_s": 0.0016470261034555733
+  },
+  {
+   "setup": "no breaker, no retries",
+   "repeat": 1,
+   "retries": 0.0,
+   "requests": 1934,
+   "ok": 1111,
+   "upstream_during_faults": 596,
+   "refused_after_recovery": 0,
+   "hang_failure_p50_s": 1.001872206456028
+  },
+  {
+   "setup": "cooldown 0.25 s",
+   "repeat": 1,
+   "retries": 24.0,
+   "requests": 1934,
+   "ok": 1026,
+   "upstream_during_faults": 119,
+   "refused_after_recovery": 99,
+   "hang_failure_p50_s": 0.001503888750448823
+  },
+  {
+   "setup": "cooldown 1 s",
+   "repeat": 1,
+   "retries": 21.0,
+   "requests": 1934,
+   "ok": 924,
+   "upstream_during_faults": 97,
+   "refused_after_recovery": 202,
+   "hang_failure_p50_s": 0.0016267267637886107
+  },
+  {
+   "setup": "cooldown 5 s",
+   "repeat": 1,
+   "retries": 20.0,
+   "requests": 1934,
+   "ok": 789,
+   "upstream_during_faults": 86,
+   "refused_after_recovery": 337,
+   "hang_failure_p50_s": 0.001590804138686508
+  },
+  {
+   "setup": "no breaker, no retries",
+   "repeat": 2,
+   "retries": 0.0,
+   "requests": 1939,
+   "ok": 1100,
+   "upstream_during_faults": 604,
+   "refused_after_recovery": 0,
+   "hang_failure_p50_s": 1.0019319741404615
+  },
+  {
+   "setup": "cooldown 0.25 s",
+   "repeat": 2,
+   "retries": 24.0,
+   "requests": 1939,
+   "ok": 1044,
+   "upstream_during_faults": 114,
+   "refused_after_recovery": 67,
+   "hang_failure_p50_s": 0.0015725489938631654
+  },
+  {
+   "setup": "cooldown 1 s",
+   "repeat": 2,
+   "retries": 21.0,
+   "requests": 1939,
+   "ok": 909,
+   "upstream_during_faults": 94,
+   "refused_after_recovery": 201,
+   "hang_failure_p50_s": 0.0016294486122205853
+  },
+  {
+   "setup": "cooldown 5 s",
+   "repeat": 2,
+   "retries": 20.0,
+   "requests": 1939,
+   "ok": 793,
+   "upstream_during_faults": 83,
+   "refused_after_recovery": 317,
+   "hang_failure_p50_s": 0.0015653097070753574
+  }
+ ]
+}

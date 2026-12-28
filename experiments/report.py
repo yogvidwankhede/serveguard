@@ -68,9 +68,22 @@ def auc_interval(hits, misses, rounds=2000, seed=0):
     return values[int(0.025 * rounds)], values[int(0.975 * rounds)]
 
 
+def breaker(results):
+    runs = results["breaker"]["runs"]
+    rows = []
+    for setup in dict.fromkeys(x["setup"] for x in runs):
+        mine = [x for x in runs if x["setup"] == setup]
+        rows.append([setup, spread([x["ok"] / x["requests"] for x in mine], scale=100),
+                     spread([x["upstream_during_faults"] for x in mine], "{:.0f}"),
+                     spread([x["refused_after_recovery"] for x in mine], "{:.0f}"),
+                     spread([x["hang_failure_p50_s"] for x in mine], "{:.0f}", scale=1000)])
+    return table(["Setup", "Succeeded, %", "Sent to a failing upstream", "Refused after recovery",
+                  "p50 time to fail during a hang, ms"], rows)
+
+
 def meta(results):
-    names = ("overhead", "chaos", "curves", "isolation", "fairness", "waste", "restart", "overload",
-             "prefix", "quantization")
+    names = ("overhead", "chaos", "breaker", "curves", "isolation", "fairness", "waste", "restart",
+             "overload", "prefix", "quantization")
     rows = []
     for name in names:
         m = results[name]["meta"]
@@ -216,7 +229,7 @@ def quantization(results):
         f"Identical completions: {100 * d['identical_text']:.0f}%.\n")
 
 
-BLOCKS = {f.__name__: f for f in (meta, overhead, curves, isolation, fairness, waste, chaos, restart,
+BLOCKS = {f.__name__: f for f in (meta, overhead, curves, isolation, fairness, waste, chaos, breaker, restart,
                                   overload, prefix, quantization)}
 
 

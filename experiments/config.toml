@@ -16,6 +16,12 @@ throughput_repeats = 3
 rate = 40
 seed = 1
 
+[breaker]
+rate = 40
+seed = 1
+repeats = 3
+cooldowns = [0.25, 1, 5]
+
 [curves]
 rates = [2, 4, 6, 8, 10, 12, 16, 24]
 duration = 20

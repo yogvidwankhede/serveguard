@@ -13,7 +13,8 @@ import tomllib
 
 import common
 
-NO_MODEL = ("overhead", "chaos")
+NO_MODEL = ("overhead", "chaos", "breaker")
+SMOKE = ("overhead", "chaos")
 NEEDS_SERVER = ("overload", "isolation", "waste", "fairness", "curves")
 EXPERIMENTS = (*NO_MODEL, "prefix", "quantization", *NEEDS_SERVER, "restart")
 
@@ -85,7 +86,7 @@ def main():
     if "all" in names:
         names = list(EXPERIMENTS)
     if "smoke" in names:
-        names = list(NO_MODEL)
+        names = list(SMOKE)
     for name in names:
         print(f"== {name}", flush=True)
         if name in NO_MODEL or name == "restart":

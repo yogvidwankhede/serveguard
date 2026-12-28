@@ -15,6 +15,7 @@ running on it too.
 | --- | --- | --- | --- | --- | --- |
 | `overhead` | 2026-12-25 | Apple M4 Max | 3.12.16 | 0.35.0+cpu | `00cc2f2` |
 | `chaos` | 2026-12-25 | Apple M4 Max | 3.12.16 | 0.35.0+cpu | `07e08fa` |
+| `breaker` | 2026-12-27 | Apple M4 Max | 3.12.16 | 0.35.0+cpu | `391aaf7` |
 | `curves` | 2026-12-25 | Apple M4 Max | 3.12.16 | 0.35.0+cpu | `00cc2f2` |
 | `isolation` | 2026-12-25 | Apple M4 Max | 3.12.16 | 0.35.0+cpu | `00cc2f2` |
 | `fairness` | 2026-12-25 | Apple M4 Max | 3.12.16 | 0.35.0+cpu | `00cc2f2` |
@@ -167,11 +168,34 @@ under 40 req/s. Resilience off means no retries and no breaker. One run of each.
 | resilience off | 1098 of 1913 (57.4%) | 0 |
 <!-- /gen -->
 
-The breaker did its two jobs: it stopped most traffic reaching a failing upstream, and during a
-hang it failed requests in milliseconds instead of after the 1 s timeout. It also **lowered the
-share of successful requests**, because it keeps refusing for up to one cooldown after the
-upstream has recovered. Fault and healthy phases here last 5 s, the same as the cooldown, which
-makes that cost large. Longer healthy periods should shrink it; that was not measured.
+The breaker stopped most traffic reaching a failing upstream, and during a hang it failed
+requests in milliseconds instead of after the 1 s timeout. It also **lowered the share of
+successful requests**. This run used a 1 s cooldown. An earlier version of this report said
+the cooldown was 5 s, the same as the phase length; that was wrong.
+
+### Why, and what the cooldown changes
+
+Every fault in this schedule is total: nothing can succeed while it lasts. A breaker therefore
+cannot add successes here. It can only spare the upstream and fail fast, and it pays with the
+requests it still refuses after the upstream is healthy again. Three repeats per setup, median
+(range):
+
+<!-- gen:breaker -->
+| Setup | Succeeded, % | Sent to a failing upstream | Refused after recovery | p50 time to fail during a hang, ms |
+| --- | --- | --- | --- | --- |
+| no breaker, no retries | 57.3 (56.7–57.4) | 604 (596–607) | 0 | 1002 |
+| cooldown 0.25 s | 53.8 (53.1–54.6) | 119 (114–121) | 67 (65–99) | 2 (1–2) |
+| cooldown 1 s | 47.8 (46.9–50.6) | 97 (94–100) | 201 (143–202) | 2 (1–2) |
+| cooldown 5 s | 40.8 (40.7–40.9) | 86 (83–90) | 333 (317–337) | 2 |
+<!-- /gen -->
+
+A shorter cooldown gets back most of the loss and sends a little more to the failing upstream.
+No cooldown tested matched having no breaker. The gateway's default is 5 s, the costliest value
+here; for outages as short as these, `--breaker-cooldown 1` or less is the better choice. The
+default was not changed, because these five-second phases are not a basis for it. Partial
+failures, or an upstream that degrades further under load, are where a breaker could raise
+success; neither was tested. The sweep ran with `experiments/breaker.py` before it was
+committed, so the commit recorded for it is the one below that change.
 
 ## Server restart
 
